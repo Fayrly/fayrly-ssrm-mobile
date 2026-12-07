@@ -109,7 +109,7 @@ export default function AccountScreen() {
         </View>
       </View>
       <Text style={styles.groupNote}>
-        Riwayat tiket belum tersedia karena backend Fayrly belum menyimpan pesanan tiket.
+        Riwayat tiket belum tersedia di aplikasi. Pesanan sudah tersimpan di backend, tetapi layar riwayat tiket belum dibuat.
       </Text>
 
       <View style={styles.actions}>
