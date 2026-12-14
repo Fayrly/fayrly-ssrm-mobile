@@ -11,6 +11,7 @@ export function BrandSplash() {
   const [logoOpacity] = useState(() => new Animated.Value(0));
   const [logoScale] = useState(() => new Animated.Value(0.85));
   const [taglineOpacity] = useState(() => new Animated.Value(0));
+  const [whiteOverlayOpacity] = useState(() => new Animated.Value(0));
 
   useEffect(() => {
     const useNativeDriver = Platform.OS !== 'web';
@@ -18,42 +19,51 @@ export function BrandSplash() {
       Animated.parallel([
         Animated.timing(logoOpacity, {
           toValue: 1,
-          duration: 320,
+          duration: 300,
           easing: Easing.out(Easing.cubic),
           useNativeDriver,
         }),
         Animated.timing(logoScale, {
           toValue: 1,
-          duration: 380,
+          duration: 360,
           easing: Easing.out(Easing.cubic),
           useNativeDriver,
         }),
       ]),
       Animated.timing(taglineOpacity, {
         toValue: 1,
-        duration: 220,
+        duration: 200,
         easing: Easing.out(Easing.quad),
         useNativeDriver,
       }),
-      Animated.delay(240),
+      Animated.delay(200),
       Animated.parallel([
         Animated.timing(taglineOpacity, {
           toValue: 0,
-          duration: 140,
+          duration: 120,
           useNativeDriver,
         }),
         Animated.timing(logoScale, {
-          toValue: 18,
-          duration: 420,
+          toValue: 42,
+          duration: 460,
           easing: Easing.in(Easing.cubic),
           useNativeDriver,
         }),
+        Animated.sequence([
+          Animated.delay(220),
+          Animated.timing(whiteOverlayOpacity, {
+            toValue: 1,
+            duration: 240,
+            easing: Easing.inOut(Easing.quad),
+            useNativeDriver,
+          }),
+        ]),
       ]),
     ]);
 
     animation.start();
     return () => animation.stop();
-  }, [logoOpacity, logoScale, taglineOpacity]);
+  }, [logoOpacity, logoScale, taglineOpacity, whiteOverlayOpacity]);
 
   return (
     <View style={styles.screen}>
@@ -74,6 +84,10 @@ export function BrandSplash() {
       <Animated.View style={{ opacity: taglineOpacity }}>
         <Text style={styles.tagline}>PT Fatamorgana Abadi Indah Harapan Angkasa</Text>
       </Animated.View>
+      <Animated.View
+        pointerEvents="none"
+        style={[styles.whiteOverlay, { opacity: whiteOverlayOpacity }]}
+      />
     </View>
   );
 }
@@ -96,5 +110,13 @@ const styles = StyleSheet.create({
     textTransform: 'uppercase',
     color: c.mint100,
     marginTop: 18,
+  },
+  whiteOverlay: {
+    position: 'absolute',
+    top: 0,
+    right: 0,
+    bottom: 0,
+    left: 0,
+    backgroundColor: '#FFFFFF',
   },
 });
