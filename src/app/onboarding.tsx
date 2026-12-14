@@ -165,7 +165,7 @@ function useOnboardingTheme(): { mode: ThemeMode; c: Colors; styles: ReturnType<
 
 function buildStyles(c: Colors) {
   return StyleSheet.create({
-    screen: { flex: 1, backgroundColor: c.canvas, paddingHorizontal: 24 },
+    screen: { flex: 1, backgroundColor: c.paper, paddingHorizontal: 24 },
     topBar: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', minHeight: 40 },
     logo: { width: 88, height: 28 },
     skipButton: { paddingHorizontal: 12, paddingVertical: 8 },
