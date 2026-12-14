@@ -93,7 +93,8 @@ function RootGate({ fontsLoaded }: { fontsLoaded: boolean }) {
           }}
         >
           <Stack.Protected guard={!user}>
-            <Stack.Screen name="masuk" options={{ animation: 'none' }} />
+            <Stack.Screen name="onboarding" options={{ animation: 'none' }} />
+            <Stack.Screen name="masuk" options={{ animation: 'slide_from_right' }} />
             <Stack.Screen name="daftar" options={{ animation: 'slide_from_right' }} />
             <Stack.Screen name="lupa-password" options={{ animation: 'slide_from_right' }} />
           </Stack.Protected>
