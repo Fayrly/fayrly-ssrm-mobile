@@ -1,4 +1,4 @@
-import { Stack } from 'expo-router';
+import { Stack, router, usePathname } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect, useState } from 'react';
@@ -41,6 +41,7 @@ export default function RootLayout() {
 function RootGate({ fontsLoaded }: { fontsLoaded: boolean }) {
   const { ready, user } = useAuth();
   const { mode, colors } = useThemeMode();
+  const pathname = usePathname();
   const [splashElapsed, setSplashElapsed] = useState(false);
   const [splashGone, setSplashGone] = useState(false);
   const [splashOpacity] = useState(() => new Animated.Value(1));
@@ -51,6 +52,12 @@ function RootGate({ fontsLoaded }: { fontsLoaded: boolean }) {
     const timer = setTimeout(() => setSplashElapsed(true), SPLASH_MIN_MS);
     return () => clearTimeout(timer);
   }, []);
+
+  useEffect(() => {
+    if (appReady && !user && pathname === '/') {
+      router.replace('/onboarding');
+    }
+  }, [appReady, user, pathname]);
 
   useEffect(() => {
     if (appReady) {
