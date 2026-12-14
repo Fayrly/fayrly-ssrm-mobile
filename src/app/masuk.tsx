@@ -2,7 +2,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { Image } from 'expo-image';
 import { router } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import {
   ActivityIndicator,
   KeyboardAvoidingView,
@@ -26,42 +26,11 @@ const OAUTH_PROVIDERS: { name: OAuthProviderName; icon: IconName }[] = [
   { name: 'Apple', icon: 'logo-apple' },
 ];
 
-const ONBOARDING_STEPS: {
-  id: string;
-  label: string;
-  title: string;
-  description: string;
-  icon: IconName;
-}[] = [
-  {
-    id: 'discover',
-    label: 'Jelajahi',
-    title: 'Temukan event yang relevan',
-    description: 'Konser, festival, hingga kegiatan komunitas terdekat dalam satu tempat.',
-    icon: 'compass-outline',
-  },
-  {
-    id: 'tickets',
-    label: 'Tiket Instan',
-    title: 'Checkout cepat, QR siap pakai',
-    description: 'Pesan tiket tanpa antre dan simpan e-ticket langsung di akunmu.',
-    icon: 'ticket-outline',
-  },
-  {
-    id: 'reviews',
-    label: 'Ulasan',
-    title: 'Keputusan lebih yakin',
-    description: 'Lihat ulasan terverifikasi dari penonton sebelum menentukan pilihan.',
-    icon: 'chatbubble-ellipses-outline',
-  },
-];
-
 export default function LoginScreen() {
   const { mode, c, styles } = useSignInTheme();
   const { login, loginWithFirebase } = useAuth();
   const insets = useSafeAreaInsets();
 
-  const [activeStep, setActiveStep] = useState(0);
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState<string | null>(null);
@@ -69,14 +38,13 @@ export default function LoginScreen() {
   const [oauthLoading, setOauthLoading] = useState<OAuthProviderName | null>(null);
   const busy = loading || oauthLoading !== null;
 
-  useEffect(() => {
-    const timer = setInterval(() => {
-      setActiveStep((prev) => (prev + 1) % ONBOARDING_STEPS.length);
-    }, 4500);
-    return () => clearInterval(timer);
-  }, []);
-
-  const currentStep = ONBOARDING_STEPS[activeStep];
+  const goBack = () => {
+    if (router.canGoBack()) {
+      router.back();
+    } else {
+      router.replace('/onboarding');
+    }
+  };
 
   const submit = async () => {
     if (busy) {
@@ -126,145 +94,126 @@ export default function LoginScreen() {
         <ScrollView
           contentContainerStyle={[
             styles.scrollContent,
-            { paddingTop: insets.top + 16, paddingBottom: insets.bottom + 28 },
+            { paddingTop: insets.top + 12, paddingBottom: insets.bottom + 24 },
           ]}
           keyboardShouldPersistTaps="handled"
           showsVerticalScrollIndicator={false}
         >
-          <View style={styles.container}>
-            <View style={styles.topBar}>
-              <Image
-                source={
-                  mode === 'dark'
-                    ? require('../../assets/images/splash-logo-light.png')
-                    : require('../../assets/images/logo-ink.png')
-                }
-                style={styles.logo}
-                contentFit="contain"
-                accessibilityLabel="Fayrly"
-              />
+          <View style={styles.topBar}>
+            <Pressable
+              onPress={goBack}
+              hitSlop={10}
+              accessibilityRole="button"
+              accessibilityLabel="Kembali"
+              style={({ pressed }) => [styles.backButton, pressed && styles.pressed]}
+            >
+              <Ionicons name="arrow-back" size={20} color={c.ink} />
+            </Pressable>
+            <Image
+              source={
+                mode === 'dark'
+                  ? require('../../assets/images/splash-logo-light.png')
+                  : require('../../assets/images/logo-ink.png')
+              }
+              style={styles.logo}
+              contentFit="contain"
+              accessibilityLabel="Fayrly"
+            />
+          </View>
+
+          <View style={styles.header}>
+            <Text style={styles.title} accessibilityRole="header">
+              Masuk
+            </Text>
+            <Text style={styles.subtitle}>
+              Selamat datang kembali. Masuk untuk melihat tiket dan event favoritmu.
+            </Text>
+          </View>
+
+          <View style={styles.form}>
+            <Field
+              label="Email"
+              value={email}
+              onChangeText={setEmail}
+              placeholder="nama@email.com"
+              keyboardType="email-address"
+              autoCapitalize="none"
+              autoComplete="email"
+              textContentType="emailAddress"
+              autoCorrect={false}
+              returnKeyType="next"
+            />
+            <Field
+              label="Kata sandi"
+              value={password}
+              onChangeText={setPassword}
+              placeholder="Masukkan kata sandi"
+              secure
+              autoCapitalize="none"
+              autoComplete="password"
+              textContentType="password"
+              returnKeyType="go"
+              onSubmitEditing={submit}
+            />
+
+            <Pressable
+              onPress={() => router.push('/lupa-password')}
+              hitSlop={10}
+              accessibilityRole="link"
+              style={styles.forgotLink}
+            >
+              <Text style={styles.forgotText}>Lupa kata sandi?</Text>
+            </Pressable>
+          </View>
+
+          <View style={styles.bottomActions}>
+            <Button
+              label="Masuk"
+              onPress={submit}
+              loading={loading}
+              disabled={oauthLoading !== null}
+            />
+
+            <View style={styles.dividerRow}>
+              <View style={styles.dividerLine} />
+              <Text style={styles.dividerText}>atau</Text>
+              <View style={styles.dividerLine} />
+            </View>
+
+            <View style={styles.oauthRow}>
+              {OAUTH_PROVIDERS.map(({ name, icon }) => (
+                <Pressable
+                  key={name}
+                  onPress={() => signInWith(name)}
+                  disabled={busy}
+                  accessibilityRole="button"
+                  accessibilityLabel={`Masuk dengan ${name}`}
+                  accessibilityState={{ disabled: busy, busy: oauthLoading === name }}
+                  style={({ pressed }) => [
+                    styles.oauthButton,
+                    pressed && !busy && styles.pressed,
+                    busy && oauthLoading !== name && styles.oauthDisabled,
+                  ]}
+                >
+                  {oauthLoading === name ? (
+                    <ActivityIndicator size="small" color={c.mint700} />
+                  ) : (
+                    <Ionicons name={icon} size={20} color={c.ink} />
+                  )}
+                  <Text style={styles.oauthText}>{name}</Text>
+                </Pressable>
+              ))}
+            </View>
+
+            <View style={styles.footer}>
+              <Text style={styles.footerText}>Belum punya akun?</Text>
               <Pressable
                 onPress={() => router.push('/daftar')}
                 hitSlop={8}
-                accessibilityRole="button"
-                style={({ pressed }) => [styles.registerPill, pressed && styles.pressed]}
+                accessibilityRole="link"
               >
-                <Text style={styles.registerPillText}>Buat akun</Text>
+                <Text style={styles.footerLink}>Daftar sekarang</Text>
               </Pressable>
-            </View>
-
-            <View style={styles.onboardingCard}>
-              <View style={styles.stepTabs}>
-                {ONBOARDING_STEPS.map((step, index) => {
-                  const selected = index === activeStep;
-                  return (
-                    <Pressable
-                      key={step.id}
-                      onPress={() => setActiveStep(index)}
-                      style={[styles.stepTab, selected && styles.stepTabActive]}
-                      accessibilityRole="tab"
-                      accessibilityState={{ selected }}
-                    >
-                      <Text style={[styles.stepTabText, selected && styles.stepTabTextActive]}>
-                        {step.label}
-                      </Text>
-                    </Pressable>
-                  );
-                })}
-              </View>
-
-              <View style={styles.stepBody}>
-                <View style={styles.stepIconBox}>
-                  <Ionicons name={currentStep.icon} size={20} color={c.mint700} />
-                </View>
-                <View style={styles.stepCopy}>
-                  <Text style={styles.stepTitle}>{currentStep.title}</Text>
-                  <Text style={styles.stepDesc}>{currentStep.description}</Text>
-                </View>
-              </View>
-            </View>
-
-            <View style={styles.authCard}>
-              <Text style={styles.title} accessibilityRole="header">
-                Masuk ke Fayrly
-              </Text>
-              <Text style={styles.subtitle}>
-                Kelola tiket, jelajahi event, dan pantau pesananmu.
-              </Text>
-
-              <View style={styles.form}>
-                <Field
-                  label="Email"
-                  value={email}
-                  onChangeText={setEmail}
-                  placeholder="nama@email.com"
-                  keyboardType="email-address"
-                  autoCapitalize="none"
-                  autoComplete="email"
-                  textContentType="emailAddress"
-                  autoCorrect={false}
-                  returnKeyType="next"
-                />
-                <Field
-                  label="Kata sandi"
-                  value={password}
-                  onChangeText={setPassword}
-                  placeholder="Masukkan kata sandi"
-                  secure
-                  autoCapitalize="none"
-                  autoComplete="password"
-                  textContentType="password"
-                  returnKeyType="go"
-                  onSubmitEditing={submit}
-                />
-
-                <Pressable
-                  onPress={() => router.push('/lupa-password')}
-                  hitSlop={8}
-                  accessibilityRole="link"
-                  style={styles.forgotLink}
-                >
-                  <Text style={styles.forgotText}>Lupa kata sandi?</Text>
-                </Pressable>
-
-                <Button
-                  label="Masuk"
-                  onPress={submit}
-                  loading={loading}
-                  disabled={oauthLoading !== null}
-                />
-              </View>
-
-              <View style={styles.dividerRow}>
-                <View style={styles.dividerLine} />
-                <Text style={styles.dividerText}>Atau lanjutkan dengan</Text>
-                <View style={styles.dividerLine} />
-              </View>
-
-              <View style={styles.oauthRow}>
-                {OAUTH_PROVIDERS.map(({ name, icon }) => (
-                  <Pressable
-                    key={name}
-                    onPress={() => signInWith(name)}
-                    disabled={busy}
-                    accessibilityRole="button"
-                    accessibilityLabel={`Masuk dengan ${name}`}
-                    accessibilityState={{ disabled: busy, busy: oauthLoading === name }}
-                    style={({ pressed }) => [
-                      styles.oauthButton,
-                      pressed && !busy && styles.pressed,
-                      busy && oauthLoading !== name && styles.oauthDisabled,
-                    ]}
-                  >
-                    {oauthLoading === name ? (
-                      <ActivityIndicator size="small" color={c.mint700} />
-                    ) : (
-                      <Ionicons name={icon} size={18} color={c.ink} />
-                    )}
-                    <Text style={styles.oauthText}>{name}</Text>
-                  </Pressable>
-                ))}
-              </View>
             </View>
           </View>
         </ScrollView>
@@ -335,145 +284,67 @@ function buildStyles(c: Colors) {
     },
     scrollContent: {
       flexGrow: 1,
-      paddingHorizontal: 20,
-      justifyContent: 'center',
-    },
-    container: {
-      width: '100%',
-      maxWidth: 440,
-      alignSelf: 'center',
-      gap: 16,
+      paddingHorizontal: 24,
     },
     topBar: {
       flexDirection: 'row',
       alignItems: 'center',
       justifyContent: 'space-between',
-      marginBottom: 4,
+      minHeight: 44,
     },
-    logo: {
-      width: 92,
-      height: 30,
-    },
-    registerPill: {
-      height: 36,
-      paddingHorizontal: 14,
-      borderRadius: radius.pill,
-      borderWidth: 1,
-      borderColor: c.line,
-      backgroundColor: c.paper,
-      alignItems: 'center',
-      justifyContent: 'center',
-    },
-    registerPillText: {
-      fontFamily: f.semibold,
-      fontSize: 13,
-      color: c.ink,
-    },
-    onboardingCard: {
-      backgroundColor: c.paper,
-      borderRadius: radius.lg,
-      borderWidth: 1,
-      borderColor: c.line,
-      padding: 16,
-      gap: 14,
-    },
-    stepTabs: {
-      flexDirection: 'row',
-      backgroundColor: c.wash,
-      borderRadius: radius.pill,
-      padding: 4,
-      gap: 4,
-    },
-    stepTab: {
-      flex: 1,
-      paddingVertical: 7,
-      borderRadius: radius.pill,
-      alignItems: 'center',
-      justifyContent: 'center',
-    },
-    stepTabActive: {
-      backgroundColor: c.paper,
-      borderWidth: 1,
-      borderColor: c.line,
-    },
-    stepTabText: {
-      fontFamily: f.medium,
-      fontSize: 12,
-      color: c.muted,
-    },
-    stepTabTextActive: {
-      fontFamily: f.semibold,
-      color: c.ink,
-    },
-    stepBody: {
-      flexDirection: 'row',
-      alignItems: 'flex-start',
-      gap: 12,
-    },
-    stepIconBox: {
+    backButton: {
       width: 40,
       height: 40,
-      borderRadius: radius.sm,
-      backgroundColor: c.mint50,
+      borderRadius: 20,
+      borderWidth: 1,
+      borderColor: c.line,
+      backgroundColor: c.paper,
       alignItems: 'center',
       justifyContent: 'center',
     },
-    stepCopy: {
-      flex: 1,
-      gap: 2,
+    logo: {
+      width: 76,
+      height: 24,
     },
-    stepTitle: {
-      fontFamily: f.semibold,
-      fontSize: 15,
-      lineHeight: 20,
-      color: c.ink,
-    },
-    stepDesc: {
-      fontFamily: f.regular,
-      fontSize: 13,
-      lineHeight: 19,
-      color: c.muted,
-    },
-    authCard: {
-      backgroundColor: c.paper,
-      borderRadius: radius.lg,
-      borderWidth: 1,
-      borderColor: c.line,
-      padding: 20,
+    header: {
+      marginTop: 28,
+      gap: 6,
     },
     title: {
       fontFamily: f.bold,
-      fontSize: 24,
-      lineHeight: 30,
-      letterSpacing: -0.5,
+      fontSize: 30,
+      lineHeight: 36,
+      letterSpacing: -0.8,
       color: c.ink,
     },
     subtitle: {
       fontFamily: f.regular,
-      fontSize: 13,
-      lineHeight: 19,
+      fontSize: 14,
+      lineHeight: 21,
       color: c.muted,
-      marginTop: 4,
     },
     form: {
-      marginTop: 18,
-      gap: 14,
+      marginTop: 28,
+      gap: 16,
     },
     forgotLink: {
       alignSelf: 'flex-end',
       paddingVertical: 2,
     },
     forgotText: {
-      fontFamily: f.medium,
-      fontSize: 12,
+      fontFamily: f.semibold,
+      fontSize: 13,
       color: c.mint700,
+    },
+    bottomActions: {
+      marginTop: 'auto',
+      paddingTop: 28,
+      gap: 16,
     },
     dividerRow: {
       flexDirection: 'row',
       alignItems: 'center',
-      gap: 10,
-      marginTop: 20,
-      marginBottom: 14,
+      gap: 12,
     },
     dividerLine: {
       flex: 1,
@@ -487,15 +358,15 @@ function buildStyles(c: Colors) {
     },
     oauthRow: {
       flexDirection: 'row',
-      gap: 10,
+      gap: 12,
     },
     oauthButton: {
       flex: 1,
-      height: 46,
+      height: 50,
       borderRadius: radius.md,
       borderWidth: 1,
       borderColor: c.line,
-      backgroundColor: c.canvas,
+      backgroundColor: c.paper,
       flexDirection: 'row',
       alignItems: 'center',
       justifyContent: 'center',
@@ -503,11 +374,28 @@ function buildStyles(c: Colors) {
     },
     oauthText: {
       fontFamily: f.semibold,
-      fontSize: 13,
+      fontSize: 14,
       color: c.ink,
     },
     oauthDisabled: {
       opacity: 0.45,
+    },
+    footer: {
+      flexDirection: 'row',
+      justifyContent: 'center',
+      alignItems: 'center',
+      gap: 5,
+      marginTop: 4,
+    },
+    footerText: {
+      fontFamily: f.regular,
+      fontSize: 13,
+      color: c.muted,
+    },
+    footerLink: {
+      fontFamily: f.semibold,
+      fontSize: 13,
+      color: c.mint700,
     },
     pressed: {
       opacity: 0.78,
