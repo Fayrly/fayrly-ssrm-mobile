@@ -1,7 +1,7 @@
 import { StyleSheet } from 'react-native';
 
 export const c = {
-  canvas: '#F4FBF7',
+  canvas: '#FFFFFF',
   paper: '#FFFFFF',
   wash: '#EDF7F1',
   mint50: '#DEF5E5',
