@@ -17,7 +17,7 @@ import { BrandSplash } from '@/components/brand-splash';
 
 SplashScreen.preventAutoHideAsync().catch(() => undefined);
 
-const SPLASH_MIN_MS = 1380;
+const SPLASH_MIN_MS = 1040;
 const SPLASH_FADE_DELAY_MS = 40;
 const SPLASH_FADE_MS = 220;
 

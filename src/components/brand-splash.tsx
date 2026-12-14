@@ -1,59 +1,58 @@
-import { Image } from 'expo-image';
+import { Ionicons } from '@expo/vector-icons';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect, useState } from 'react';
-import { Animated, Easing, Platform, StyleSheet, Text, View } from 'react-native';
-import { c, f } from '@/theme';
-
-export const SPLASH_LOGO_WIDTH = 200;
-export const SPLASH_LOGO_HEIGHT = 72;
+import { Animated, Easing, Platform, StyleSheet, View } from 'react-native';
+import { c } from '@/theme';
 
 export function BrandSplash() {
-  const [logoOpacity] = useState(() => new Animated.Value(0));
-  const [logoScale] = useState(() => new Animated.Value(0.85));
-  const [taglineOpacity] = useState(() => new Animated.Value(0));
+  const [heartOpacity] = useState(() => new Animated.Value(0));
+  const [heartScale] = useState(() => new Animated.Value(0.85));
   const [whiteOverlayOpacity] = useState(() => new Animated.Value(0));
 
   useEffect(() => {
     const useNativeDriver = Platform.OS !== 'web';
     const animation = Animated.sequence([
       Animated.parallel([
-        Animated.timing(logoOpacity, {
+        Animated.timing(heartOpacity, {
           toValue: 1,
-          duration: 300,
+          duration: 240,
           easing: Easing.out(Easing.cubic),
           useNativeDriver,
         }),
-        Animated.timing(logoScale, {
+        Animated.timing(heartScale, {
           toValue: 1,
-          duration: 360,
+          duration: 240,
           easing: Easing.out(Easing.cubic),
           useNativeDriver,
         }),
       ]),
-      Animated.timing(taglineOpacity, {
-        toValue: 1,
-        duration: 200,
+      Animated.delay(100),
+      // Smooth click press-in & release
+      Animated.timing(heartScale, {
+        toValue: 0.8,
+        duration: 130,
+        easing: Easing.inOut(Easing.quad),
+        useNativeDriver,
+      }),
+      Animated.timing(heartScale, {
+        toValue: 1.06,
+        duration: 130,
         easing: Easing.out(Easing.quad),
         useNativeDriver,
       }),
-      Animated.delay(200),
+      // Zoom until full white screen
       Animated.parallel([
-        Animated.timing(taglineOpacity, {
-          toValue: 0,
-          duration: 120,
-          useNativeDriver,
-        }),
-        Animated.timing(logoScale, {
-          toValue: 42,
-          duration: 460,
+        Animated.timing(heartScale, {
+          toValue: 48,
+          duration: 440,
           easing: Easing.in(Easing.cubic),
           useNativeDriver,
         }),
         Animated.sequence([
-          Animated.delay(220),
+          Animated.delay(180),
           Animated.timing(whiteOverlayOpacity, {
             toValue: 1,
-            duration: 240,
+            duration: 260,
             easing: Easing.inOut(Easing.quad),
             useNativeDriver,
           }),
@@ -63,26 +62,18 @@ export function BrandSplash() {
 
     animation.start();
     return () => animation.stop();
-  }, [logoOpacity, logoScale, taglineOpacity, whiteOverlayOpacity]);
+  }, [heartOpacity, heartScale, whiteOverlayOpacity]);
 
   return (
     <View style={styles.screen}>
       <StatusBar style="light" />
       <Animated.View
         style={{
-          opacity: logoOpacity,
-          transform: [{ scale: logoScale }],
+          opacity: heartOpacity,
+          transform: [{ scale: heartScale }],
         }}
       >
-        <Image
-          source={require('../../assets/images/splash-logo-light.png')}
-          style={styles.logo}
-          contentFit="contain"
-          accessibilityLabel="Fayrly"
-        />
-      </Animated.View>
-      <Animated.View style={{ opacity: taglineOpacity }}>
-        <Text style={styles.tagline}>PT Fatamorgana Abadi Indah Harapan Angkasa</Text>
+        <Ionicons name="heart" size={64} color="#FFFFFF" />
       </Animated.View>
       <Animated.View
         pointerEvents="none"
@@ -98,18 +89,6 @@ const styles = StyleSheet.create({
     backgroundColor: c.mint700,
     alignItems: 'center',
     justifyContent: 'center',
-  },
-  logo: {
-    width: SPLASH_LOGO_WIDTH,
-    height: SPLASH_LOGO_HEIGHT,
-  },
-  tagline: {
-    fontFamily: f.semibold,
-    fontSize: 10,
-    letterSpacing: 1.6,
-    textTransform: 'uppercase',
-    color: c.mint100,
-    marginTop: 18,
   },
   whiteOverlay: {
     position: 'absolute',
