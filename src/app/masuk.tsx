@@ -1,12 +1,3 @@
-import { SPLASH_LOGO_HEIGHT, SPLASH_LOGO_WIDTH } from '@/components/brand-splash';
-import { Button, Field, NoticeModal, type IconName } from '@/components/ui';
-import { WaveBackdrop } from '@/components/wave-backdrop';
-import { ApiError } from '@/lib/api';
-import { useAppVisible } from '@/lib/app-visibility';
-import { useAuth } from '@/lib/auth';
-import { providerErrorMessage, providerIdToken, type OAuthProviderName } from '@/lib/oauth';
-import { useThemeMode, type ThemeMode } from '@/lib/theme-mode';
-import { dark, f, c as light, radius, type Colors } from '@/theme';
 import { Ionicons } from '@expo/vector-icons';
 import { Image } from 'expo-image';
 import { router } from 'expo-router';
@@ -14,8 +5,6 @@ import { StatusBar } from 'expo-status-bar';
 import { useEffect, useState } from 'react';
 import {
   ActivityIndicator,
-  Animated,
-  Easing,
   KeyboardAvoidingView,
   Platform,
   Pressable,
@@ -23,25 +12,56 @@ import {
   StyleSheet,
   Text,
   View,
-  useWindowDimensions,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-
-const LOGO_GAP = 62;
-const CARD_GAP = 40;
+import { Button, Field, NoticeModal, type IconName } from '@/components/ui';
+import { ApiError } from '@/lib/api';
+import { useAuth } from '@/lib/auth';
+import { providerErrorMessage, providerIdToken, type OAuthProviderName } from '@/lib/oauth';
+import { useThemeMode, type ThemeMode } from '@/lib/theme-mode';
+import { dark, f, c as light, radius, type Colors } from '@/theme';
 
 const OAUTH_PROVIDERS: { name: OAuthProviderName; icon: IconName }[] = [
   { name: 'Google', icon: 'logo-google' },
   { name: 'Apple', icon: 'logo-apple' },
 ];
 
+const ONBOARDING_STEPS: {
+  id: string;
+  label: string;
+  title: string;
+  description: string;
+  icon: IconName;
+}[] = [
+  {
+    id: 'discover',
+    label: 'Jelajahi',
+    title: 'Temukan event yang relevan',
+    description: 'Konser, festival, hingga kegiatan komunitas terdekat dalam satu tempat.',
+    icon: 'compass-outline',
+  },
+  {
+    id: 'tickets',
+    label: 'Tiket Instan',
+    title: 'Checkout cepat, QR siap pakai',
+    description: 'Pesan tiket tanpa antre dan simpan e-ticket langsung di akunmu.',
+    icon: 'ticket-outline',
+  },
+  {
+    id: 'reviews',
+    label: 'Ulasan',
+    title: 'Keputusan lebih yakin',
+    description: 'Lihat ulasan terverifikasi dari penonton sebelum menentukan pilihan.',
+    icon: 'chatbubble-ellipses-outline',
+  },
+];
+
 export default function LoginScreen() {
-  const { c, styles } = useSignInTheme();
+  const { mode, c, styles } = useSignInTheme();
   const { login, loginWithFirebase } = useAuth();
-  const appVisible = useAppVisible();
-  const { height } = useWindowDimensions();
   const insets = useSafeAreaInsets();
 
+  const [activeStep, setActiveStep] = useState(0);
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState<string | null>(null);
@@ -49,54 +69,14 @@ export default function LoginScreen() {
   const [oauthLoading, setOauthLoading] = useState<OAuthProviderName | null>(null);
   const busy = loading || oauthLoading !== null;
 
-  const [rise] = useState(() => new Animated.Value(0));
-  const [card] = useState(() => new Animated.Value(0));
-
-  const logoTop = insets.top + LOGO_GAP;
-  const cardTop = logoTop + SPLASH_LOGO_HEIGHT + CARD_GAP;
-  const logoStart = height / 2 - 15 - (logoTop + SPLASH_LOGO_HEIGHT / 2);
-
   useEffect(() => {
-    if (!appVisible) {
-      return;
-    }
-    const driver = Platform.OS !== 'web';
-    const animation = Animated.parallel([
-      Animated.sequence([
-        Animated.delay(200),
-        Animated.timing(rise, {
-          toValue: 1,
-          duration: 700,
-          easing: Easing.out(Easing.cubic),
-          useNativeDriver: driver,
-        }),
-      ]),
-      Animated.sequence([
-        Animated.delay(380),
-        Animated.timing(card, {
-          toValue: 1,
-          duration: 780,
-          easing: Easing.out(Easing.cubic),
-          useNativeDriver: driver,
-        }),
-      ]),
-    ]);
-    animation.start();
-    return () => animation.stop();
-  }, [appVisible, rise, card]);
+    const timer = setInterval(() => {
+      setActiveStep((prev) => (prev + 1) % ONBOARDING_STEPS.length);
+    }, 4500);
+    return () => clearInterval(timer);
+  }, []);
 
-  const logoTranslateY = rise.interpolate({
-    inputRange: [0, 1],
-    outputRange: [logoStart, 0],
-  });
-  const cardTranslateY = card.interpolate({
-    inputRange: [0, 1],
-    outputRange: [height - cardTop + 24, 0],
-  });
-  const waveOpacity = card.interpolate({
-    inputRange: [0, 0.4, 0.9],
-    outputRange: [0, 0, 1],
-  });
+  const currentStep = ONBOARDING_STEPS[activeStep];
 
   const submit = async () => {
     if (busy) {
@@ -138,93 +118,128 @@ export default function LoginScreen() {
 
   return (
     <View style={styles.screen}>
-      <StatusBar style="light" />
-
-      <Animated.View pointerEvents="none" style={[styles.waveLayer, { height: cardTop + 32, opacity: waveOpacity }]}>
-        <WaveBackdrop />
-      </Animated.View>
-
-      <Animated.View
-        pointerEvents="none"
-        style={[styles.logoWrap, { top: logoTop, transform: [{ translateY: logoTranslateY }] }]}
+      <StatusBar style={mode === 'dark' ? 'light' : 'dark'} />
+      <KeyboardAvoidingView
+        style={styles.flex}
+        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
       >
-        <Image
-          source={require('../../assets/images/splash-logo-light.png')}
-          style={styles.logo}
-          contentFit="contain"
-          accessibilityLabel="Fayrly"
-        />
-      </Animated.View>
-
-      <Animated.View style={[styles.card, { top: cardTop, transform: [{ translateY: cardTranslateY }] }]}>
-        <KeyboardAvoidingView
-          style={styles.flex}
-          behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+        <ScrollView
+          contentContainerStyle={[
+            styles.scrollContent,
+            { paddingTop: insets.top + 16, paddingBottom: insets.bottom + 28 },
+          ]}
+          keyboardShouldPersistTaps="handled"
+          showsVerticalScrollIndicator={false}
         >
-          <ScrollView
-            contentContainerStyle={[styles.cardContent, { paddingBottom: insets.bottom + 24 }]}
-            keyboardShouldPersistTaps="handled"
-            showsVerticalScrollIndicator={false}
-          >
-            <Text style={styles.title} accessibilityRole="header">
-              Halo! Siap nonton bareng?
-            </Text>
-            <Text style={styles.stitle} accessibilityRole="header">
-              Masuk buat lihat tiket dan konser incaranmu.
-            </Text>
-
-            <View style={styles.form}>
-              <Field
-                label="Email"
-                value={email}
-                onChangeText={setEmail}
-                placeholder="nama@email.com"
-                keyboardType="email-address"
-                autoCapitalize="none"
-                autoComplete="email"
-                textContentType="emailAddress"
-                autoCorrect={false}
-                returnKeyType="next"
-              />
-              <Field
-                label="Kata sandi"
-                value={password}
-                onChangeText={setPassword}
-                placeholder="Masukkan kata sandi"
-                secure
-                autoCapitalize="none"
-                autoComplete="current-password"
-                textContentType="password"
-                returnKeyType="go"
-                onSubmitEditing={submit}
+          <View style={styles.container}>
+            <View style={styles.topBar}>
+              <Image
+                source={
+                  mode === 'dark'
+                    ? require('../../assets/images/splash-logo-light.png')
+                    : require('../../assets/images/logo-ink.png')
+                }
+                style={styles.logo}
+                contentFit="contain"
+                accessibilityLabel="Fayrly"
               />
               <Pressable
-                onPress={() => router.push({ pathname: '/lupa-password' })}
-                hitSlop={10}
-                accessibilityRole="link"
-                style={({ pressed }) => [styles.forgot, pressed && styles.pressed]}
+                onPress={() => router.push('/daftar')}
+                hitSlop={8}
+                accessibilityRole="button"
+                style={({ pressed }) => [styles.registerPill, pressed && styles.pressed]}
               >
-                <Text style={styles.forgotText}>Lupa kata sandi?</Text>
-              </Pressable>
-
-              <Button
-                label="Masuk"
-                onPress={submit}
-                loading={loading}
-                disabled={oauthLoading !== null}
-              />
-              <Pressable
-                onPress={() => router.push({ pathname: '/daftar' })}
-                hitSlop={10}
-                accessibilityRole="link"
-                style={({ pressed }) => [styles.btnregister, pressed && styles.pressed]}
-              >
-                <Text style={styles.btnregistertext}>Daftar akun Baru!</Text>
+                <Text style={styles.registerPillText}>Buat akun</Text>
               </Pressable>
             </View>
 
-            <View style={styles.oauth}>
-              <Text style={styles.orUse}>Atau gunakan</Text>
+            <View style={styles.onboardingCard}>
+              <View style={styles.stepTabs}>
+                {ONBOARDING_STEPS.map((step, index) => {
+                  const selected = index === activeStep;
+                  return (
+                    <Pressable
+                      key={step.id}
+                      onPress={() => setActiveStep(index)}
+                      style={[styles.stepTab, selected && styles.stepTabActive]}
+                      accessibilityRole="tab"
+                      accessibilityState={{ selected }}
+                    >
+                      <Text style={[styles.stepTabText, selected && styles.stepTabTextActive]}>
+                        {step.label}
+                      </Text>
+                    </Pressable>
+                  );
+                })}
+              </View>
+
+              <View style={styles.stepBody}>
+                <View style={styles.stepIconBox}>
+                  <Ionicons name={currentStep.icon} size={20} color={c.mint700} />
+                </View>
+                <View style={styles.stepCopy}>
+                  <Text style={styles.stepTitle}>{currentStep.title}</Text>
+                  <Text style={styles.stepDesc}>{currentStep.description}</Text>
+                </View>
+              </View>
+            </View>
+
+            <View style={styles.authCard}>
+              <Text style={styles.title} accessibilityRole="header">
+                Masuk ke Fayrly
+              </Text>
+              <Text style={styles.subtitle}>
+                Kelola tiket, jelajahi event, dan pantau pesananmu.
+              </Text>
+
+              <View style={styles.form}>
+                <Field
+                  label="Email"
+                  value={email}
+                  onChangeText={setEmail}
+                  placeholder="nama@email.com"
+                  keyboardType="email-address"
+                  autoCapitalize="none"
+                  autoComplete="email"
+                  textContentType="emailAddress"
+                  autoCorrect={false}
+                  returnKeyType="next"
+                />
+                <Field
+                  label="Kata sandi"
+                  value={password}
+                  onChangeText={setPassword}
+                  placeholder="Masukkan kata sandi"
+                  secure
+                  autoCapitalize="none"
+                  autoComplete="password"
+                  textContentType="password"
+                  returnKeyType="go"
+                  onSubmitEditing={submit}
+                />
+
+                <Pressable
+                  onPress={() => router.push('/lupa-password')}
+                  hitSlop={8}
+                  accessibilityRole="link"
+                  style={styles.forgotLink}
+                >
+                  <Text style={styles.forgotText}>Lupa kata sandi?</Text>
+                </Pressable>
+
+                <Button
+                  label="Masuk"
+                  onPress={submit}
+                  loading={loading}
+                  disabled={oauthLoading !== null}
+                />
+              </View>
+
+              <View style={styles.dividerRow}>
+                <View style={styles.dividerLine} />
+                <Text style={styles.dividerText}>Atau lanjutkan dengan</Text>
+                <View style={styles.dividerLine} />
+              </View>
 
               <View style={styles.oauthRow}>
                 {OAUTH_PROVIDERS.map(({ name, icon }) => (
@@ -244,24 +259,30 @@ export default function LoginScreen() {
                     {oauthLoading === name ? (
                       <ActivityIndicator size="small" color={c.mint700} />
                     ) : (
-                      <Ionicons name={icon} size={22} color={c.ink} />
+                      <Ionicons name={icon} size={18} color={c.ink} />
                     )}
+                    <Text style={styles.oauthText}>{name}</Text>
                   </Pressable>
                 ))}
               </View>
             </View>
+          </View>
+        </ScrollView>
+      </KeyboardAvoidingView>
 
-            {/* <View style={styles.courtesy}>
-              <Text style={styles.courtesyText}>Member Of</Text>
-              <Text style={styles.courtesyText}>PT Fatamorgana Abadi Indah Harapan Angkasa</Text>
-            </View> */}
-          </ScrollView>
-        </KeyboardAvoidingView>
-      </Animated.View>
-
-      <NoticeModal title="Tidak dapat masuk" message={error} onClose={() => setError(null)} />
+      <NoticeModal
+        title="Masuk belum berhasil"
+        message={error}
+        onClose={() => setError(null)}
+      />
     </View>
   );
+}
+
+function useSignInTheme(): { mode: ThemeMode; c: Colors; styles: ReturnType<typeof buildStyles> } {
+  const { mode } = useThemeMode();
+  const c = mode === 'dark' ? dark : light;
+  return { mode, c, styles: buildStyles(c) };
 }
 
 function loginError(error: unknown): string {
@@ -270,13 +291,7 @@ function loginError(error: unknown): string {
       return 'Email atau kata sandi salah.';
     }
     if (error.status === 429) {
-      return 'Terlalu banyak percobaan masuk. Tunggu sebentar lalu coba lagi.';
-    }
-    if (error.status === 422) {
-      return 'Periksa kembali email dan kata sandi kamu.';
-    }
-    if (error.status === 0) {
-      return error.message;
+      return 'Terlalu banyak percobaan. Coba lagi nanti.';
     }
     if (error.status >= 500) {
       return 'Server sedang bermasalah. Coba lagi sebentar.';
@@ -310,176 +325,192 @@ function oauthError(error: unknown, provider: OAuthProviderName): string {
 }
 
 function buildStyles(c: Colors) {
-  const isDark = c === dark;
   return StyleSheet.create({
     screen: {
       flex: 1,
-      backgroundColor: isDark ? c.mint100 : c.mint700,
-      overflow: 'hidden',
+      backgroundColor: c.canvas,
     },
     flex: {
       flex: 1,
     },
-    topBar: {
-      position: 'absolute',
-      top: 0,
-      left: 0,
-      right: 0,
-      flexDirection: 'row',
-      alignItems: 'center',
-      justifyContent: 'flex-end',
-      gap: 10,
+    scrollContent: {
+      flexGrow: 1,
       paddingHorizontal: 20,
-      paddingBottom: 6,
-    },
-    topBarLabel: {
-      fontFamily: f.medium,
-      fontSize: 11,
-      color: c.mint100,
-    },
-    topBarAction: {
-      height: 36,
-      paddingHorizontal: 16,
-      borderRadius: radius.pill,
-      borderWidth: 1,
-      borderColor: c.mint200,
-      alignItems: 'center',
       justifyContent: 'center',
     },
-    topBarActionText: {
-      fontFamily: f.semibold,
-      fontSize: 11,
-      color: c.paper,
+    container: {
+      width: '100%',
+      maxWidth: 440,
+      alignSelf: 'center',
+      gap: 16,
     },
-    waveLayer: {
-      position: 'absolute',
-      top: 0,
-      left: 0,
-      right: 0,
-    },
-    logoWrap: {
-      position: 'absolute',
-      left: 0,
-      right: 0,
+    topBar: {
+      flexDirection: 'row',
       alignItems: 'center',
+      justifyContent: 'space-between',
+      marginBottom: 4,
     },
     logo: {
-      width: SPLASH_LOGO_WIDTH,
-      height: SPLASH_LOGO_HEIGHT,
+      width: 92,
+      height: 30,
     },
-    card: {
-      position: 'absolute',
-      left: 0,
-      right: 0,
-      bottom: 0,
-      backgroundColor: c.paper,
-      borderTopLeftRadius: radius.xl,
-      borderTopRightRadius: radius.xl,
-      shadowColor: '#0A2A20',
-      shadowOpacity: 0.22,
-      shadowRadius: 24,
-      shadowOffset: { width: 0, height: -10 },
-      elevation: 24,
-    },
-    cardContent: {
-      paddingHorizontal: 24,
-      paddingTop: 26,
-    },
-    title: {
-      fontFamily: f.bold,
-      fontSize: 25,
-      lineHeight: 31,
-      letterSpacing: -0.7,
-      color: c.ink,
-    },
-    stitle: {
-      fontFamily: f.semibold,
-      fontSize: 15,
-      lineHeight: 17,
-      letterSpacing: -0.7,
-      color: c.ink,
-    },
-    form: {
-      marginTop: 22,
-      gap: 14,
-    },
-    forgot: {
-      alignSelf: 'flex-start',
-      paddingHorizontal: 6
-    },
-    forgotText: {
-      fontFamily: f.medium,
-      fontSize: 12,
-      color: c.mint700,
-    },
-    pressed: {
-      opacity: 0.7,
-    },
-    createAkun: {
-      alignSelf: 'flex-end',
-      paddingHorizontal: 6,
-    },
-    oauth: {
-      marginTop: 28,
-      gap: 12,
-    },
-    oauthRow: {
-      flexDirection: 'row',
-      gap: 12,
-    },
-    oauthButton: {
-      flex: 1,
-      minHeight: 52,
-      borderRadius: radius.md,
+    registerPill: {
+      height: 36,
+      paddingHorizontal: 14,
+      borderRadius: radius.pill,
       borderWidth: 1,
       borderColor: c.line,
       backgroundColor: c.paper,
       alignItems: 'center',
       justifyContent: 'center',
     },
-    oauthDisabled: {
-      opacity: 0.5,
+    registerPillText: {
+      fontFamily: f.semibold,
+      fontSize: 13,
+      color: c.ink,
     },
-    orUse: {
-      alignSelf: 'center',
+    onboardingCard: {
+      backgroundColor: c.paper,
+      borderRadius: radius.lg,
+      borderWidth: 1,
+      borderColor: c.line,
+      padding: 16,
+      gap: 14,
+    },
+    stepTabs: {
+      flexDirection: 'row',
+      backgroundColor: c.wash,
+      borderRadius: radius.pill,
+      padding: 4,
+      gap: 4,
+    },
+    stepTab: {
+      flex: 1,
+      paddingVertical: 7,
+      borderRadius: radius.pill,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+    stepTabActive: {
+      backgroundColor: c.paper,
+      borderWidth: 1,
+      borderColor: c.line,
+    },
+    stepTabText: {
       fontFamily: f.medium,
       fontSize: 12,
       color: c.muted,
     },
-    courtesy: {
-      marginTop: 120,
-      alignSelf: 'center',
+    stepTabTextActive: {
+      fontFamily: f.semibold,
+      color: c.ink,
     },
-    courtesyText: {
-      fontFamily: f.bold,
-      fontSize: 8,
-      color: '#9c9d9d'
+    stepBody: {
+      flexDirection: 'row',
+      alignItems: 'flex-start',
+      gap: 12,
     },
-    btnregister: {
-      color: '#fffff',
-      borderColor: '#0A2A20',
+    stepIconBox: {
+      width: 40,
+      height: 40,
+      borderRadius: radius.sm,
+      backgroundColor: c.mint50,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+    stepCopy: {
+      flex: 1,
+      gap: 2,
+    },
+    stepTitle: {
+      fontFamily: f.semibold,
+      fontSize: 15,
+      lineHeight: 20,
+      color: c.ink,
+    },
+    stepDesc: {
+      fontFamily: f.regular,
+      fontSize: 13,
+      lineHeight: 19,
+      color: c.muted,
+    },
+    authCard: {
+      backgroundColor: c.paper,
+      borderRadius: radius.lg,
       borderWidth: 1,
-      padding: 5,
-      alignSelf: 'center',
-      width: 345,
-      height: 45,
-      borderRadius: 10
+      borderColor: c.line,
+      padding: 20,
     },
-    btnregistertext: {
-      alignSelf: 'center',
-      paddingTop: 7.5,
-      color: '#0A2A20',
-      fontWeight: 'bold'
-    }
+    title: {
+      fontFamily: f.bold,
+      fontSize: 24,
+      lineHeight: 30,
+      letterSpacing: -0.5,
+      color: c.ink,
+    },
+    subtitle: {
+      fontFamily: f.regular,
+      fontSize: 13,
+      lineHeight: 19,
+      color: c.muted,
+      marginTop: 4,
+    },
+    form: {
+      marginTop: 18,
+      gap: 14,
+    },
+    forgotLink: {
+      alignSelf: 'flex-end',
+      paddingVertical: 2,
+    },
+    forgotText: {
+      fontFamily: f.medium,
+      fontSize: 12,
+      color: c.mint700,
+    },
+    dividerRow: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 10,
+      marginTop: 20,
+      marginBottom: 14,
+    },
+    dividerLine: {
+      flex: 1,
+      height: 1,
+      backgroundColor: c.line,
+    },
+    dividerText: {
+      fontFamily: f.regular,
+      fontSize: 12,
+      color: c.soft,
+    },
+    oauthRow: {
+      flexDirection: 'row',
+      gap: 10,
+    },
+    oauthButton: {
+      flex: 1,
+      height: 46,
+      borderRadius: radius.md,
+      borderWidth: 1,
+      borderColor: c.line,
+      backgroundColor: c.canvas,
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'center',
+      gap: 8,
+    },
+    oauthText: {
+      fontFamily: f.semibold,
+      fontSize: 13,
+      color: c.ink,
+    },
+    oauthDisabled: {
+      opacity: 0.45,
+    },
+    pressed: {
+      opacity: 0.78,
+    },
   });
-}
-
-const stylesByMode: Record<ThemeMode, ReturnType<typeof buildStyles>> = {
-  light: buildStyles(light),
-  dark: buildStyles(dark),
-};
-
-function useSignInTheme() {
-  const { mode, colors } = useThemeMode();
-  return { mode, c: colors, styles: stylesByMode[mode] };
 }
