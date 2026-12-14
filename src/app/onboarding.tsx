@@ -11,28 +11,24 @@ import { dark, f, c as light, radius, type Colors } from '@/theme';
 
 const FEATURE_SLIDES: {
   id: string;
-  eyebrow: string;
   title: string;
   description: string;
   icon: IconName;
 }[] = [
   {
     id: 'discover',
-    eyebrow: '01 / Jelajahi',
     title: 'Temukan event yang relevan',
     description: 'Konser, festival, hingga kegiatan komunitas terdekat dalam satu aplikasi.',
     icon: 'compass-outline',
   },
   {
     id: 'tickets',
-    eyebrow: '02 / Tiket Instan',
     title: 'Checkout cepat, QR siap pakai',
     description: 'Pesan tiket tanpa antre dan simpan e-ticket langsung di genggaman.',
     icon: 'ticket-outline',
   },
   {
     id: 'reviews',
-    eyebrow: '03 / Ulasan',
     title: 'Keputusan lebih yakin',
     description: 'Lihat ulasan terverifikasi dari penonton sebelum menentukan pilihan.',
     icon: 'chatbubble-ellipses-outline',
@@ -91,7 +87,6 @@ export default function OnboardingScreen() {
           </View>
 
           <View style={styles.copyBlock}>
-            <Text style={styles.eyebrow}>{current.eyebrow}</Text>
             <Text style={styles.title}>{current.title}</Text>
             <Text style={styles.description}>{current.description}</Text>
           </View>
@@ -121,7 +116,6 @@ export default function OnboardingScreen() {
           </View>
 
           <View style={styles.copyBlock}>
-            <Text style={styles.eyebrow}>Mulai</Text>
             <Text style={styles.title}>Sudah punya akun Fayrly?</Text>
             <Text style={styles.description}>
               Buat akun baru dalam beberapa langkah singkat atau masuk jika sudah terdaftar.
@@ -209,13 +203,6 @@ function buildStyles(c: Colors) {
     copyBlock: {
       gap: 10,
       marginBottom: 32,
-    },
-    eyebrow: {
-      fontFamily: f.semibold,
-      fontSize: 12,
-      letterSpacing: 1,
-      textTransform: 'uppercase',
-      color: c.mint700,
     },
     title: {
       fontFamily: f.bold,
