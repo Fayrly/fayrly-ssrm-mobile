@@ -102,11 +102,14 @@ export default function OnboardingScreen() {
         )}
       </View>
 
-      <Animated.View
-        style={{ flex: 1, opacity: slideOpacity, transform: [{ translateX: slideTranslateX }] }}
-      >
+      <View style={styles.body}>
         {!isChoiceScreen ? (
-          <View style={styles.body}>
+          <Animated.View
+            style={[
+              styles.slideContent,
+              { opacity: slideOpacity, transform: [{ translateX: slideTranslateX }] },
+            ]}
+          >
             <View style={styles.heroWrap}>
               <View style={styles.imageFrame}>
                 <Image source={current.image} style={styles.featureImage} contentFit="contain" />
@@ -127,9 +130,9 @@ export default function OnboardingScreen() {
               </View>
               <Button label={step === FEATURE_SLIDES.length - 1 ? 'Mulai' : 'Lanjut'} onPress={() => setStep((prev) => prev + 1)} />
             </View>
-          </View>
+          </Animated.View>
         ) : (
-          <View style={styles.body}>
+          <View style={styles.choiceContent}>
             <View style={styles.heroWrap}>
               <View style={styles.imageFrame}>
                 <Ionicons name="person-add-outline" size={58} color={c.mint700} />
@@ -147,7 +150,7 @@ export default function OnboardingScreen() {
             </View>
           </View>
         )}
-      </Animated.View>
+      </View>
     </View>
   );
 }
@@ -167,6 +170,8 @@ function buildStyles(c: Colors) {
     skipText: { fontFamily: f.semibold, fontSize: 14, color: c.muted },
     skipPlaceholder: { width: 60 },
     body: { flex: 1, justifyContent: 'space-between', paddingTop: 24 },
+    slideContent: { flex: 1, opacity: 1 },
+    choiceContent: { flex: 1, justifyContent: 'space-between' },
     heroWrap: { flex: 1, alignItems: 'center', justifyContent: 'center' },
     imageFrame: { width: 230, height: 230, borderRadius: radius.xl, backgroundColor: c.paper, borderWidth: 1, borderColor: c.line, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
     featureImage: { width: 150, height: 150 },
