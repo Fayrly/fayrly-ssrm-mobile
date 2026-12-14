@@ -17,9 +17,9 @@ import { BrandSplash } from '@/components/brand-splash';
 
 SplashScreen.preventAutoHideAsync().catch(() => undefined);
 
-const SPLASH_MIN_MS = 500;
-const SPLASH_FADE_DELAY_MS = 80;
-const SPLASH_FADE_MS = 220;
+const SPLASH_MIN_MS = 950;
+const SPLASH_FADE_DELAY_MS = 100;
+const SPLASH_FADE_MS = 260;
 
 export default function RootLayout() {
   const [fontsLoaded] = useFonts({
