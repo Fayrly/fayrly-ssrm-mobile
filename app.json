@@ -8,6 +8,7 @@
     "scheme": "fayrly",
     "userInterfaceStyle": "automatic",
     "ios": {
+      "bundleIdentifier": "com.faiha.fayrly",
       "icon": "./assets/expo.icon"
     },
     "android": {
