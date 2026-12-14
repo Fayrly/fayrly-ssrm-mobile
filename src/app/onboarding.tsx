@@ -104,24 +104,26 @@ export default function OnboardingScreen() {
 
       <View style={styles.body}>
         {!isChoiceScreen ? (
-          <Animated.View
-            style={[
-              styles.slideContent,
-              { opacity: slideOpacity, transform: [{ translateX: slideTranslateX }] },
-            ]}
-          >
-            <View style={styles.heroWrap}>
-              <View style={styles.imageFrame}>
-                <Image source={current.image} style={styles.featureImage} contentFit="contain" />
-                <View style={styles.iconBadge}>
-                  <Ionicons name={current.icon} size={22} color={c.mint700} />
+          <View style={styles.slideContent}>
+            <Animated.View
+              style={[
+                styles.slideMiddle,
+                { opacity: slideOpacity, transform: [{ translateX: slideTranslateX }] },
+              ]}
+            >
+              <View style={styles.heroWrap}>
+                <View style={styles.imageFrame}>
+                  <Image source={current.image} style={styles.featureImage} contentFit="contain" />
+                  <View style={styles.iconBadge}>
+                    <Ionicons name={current.icon} size={22} color={c.mint700} />
+                  </View>
                 </View>
               </View>
-            </View>
-            <View style={styles.copyBlock}>
-              <Text style={styles.title}>{current.title}</Text>
-              <Text style={styles.description}>{current.description}</Text>
-            </View>
+              <View style={styles.copyBlock}>
+                <Text style={styles.title}>{current.title}</Text>
+                <Text style={styles.description}>{current.description}</Text>
+              </View>
+            </Animated.View>
             <View style={styles.footer}>
               <View style={styles.dots}>
                 {FEATURE_SLIDES.map((slide, index) => (
@@ -130,7 +132,7 @@ export default function OnboardingScreen() {
               </View>
               <Button label={step === FEATURE_SLIDES.length - 1 ? 'Mulai' : 'Lanjut'} onPress={() => setStep((prev) => prev + 1)} />
             </View>
-          </Animated.View>
+          </View>
         ) : (
           <View style={styles.choiceContent}>
             <View style={styles.heroWrap}>
@@ -170,7 +172,8 @@ function buildStyles(c: Colors) {
     skipText: { fontFamily: f.semibold, fontSize: 14, color: c.muted },
     skipPlaceholder: { width: 60 },
     body: { flex: 1, justifyContent: 'space-between', paddingTop: 24 },
-    slideContent: { flex: 1, opacity: 1 },
+    slideContent: { flex: 1 },
+    slideMiddle: { flex: 1, opacity: 1 },
     choiceContent: { flex: 1, justifyContent: 'space-between' },
     heroWrap: { flex: 1, alignItems: 'center', justifyContent: 'center' },
     imageFrame: { width: 230, height: 230, borderRadius: radius.xl, backgroundColor: c.paper, borderWidth: 1, borderColor: c.line, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
