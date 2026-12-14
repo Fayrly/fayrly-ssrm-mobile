@@ -18,13 +18,9 @@ import { ApiError } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
 import { safeNext } from '@/lib/navigation';
 import { useThemeMode, type ThemeMode } from '@/lib/theme-mode';
-import { dark, f, c as light, radius, type Colors } from '@/theme';
+import { dark, f, c as light, type Colors } from '@/theme';
 
-const HIGHLIGHTS = [
-  'E-ticket QR instan',
-  'Riwayat pesanan rapi',
-  'Ulasan terverifikasi',
-];
+const TOTAL_STEPS = 4;
 
 export default function RegisterScreen() {
   const { mode, c, styles } = useSignUpTheme();
@@ -32,8 +28,9 @@ export default function RegisterScreen() {
   const { register } = useAuth();
   const insets = useSafeAreaInsets();
 
-  const [name, setName] = useState('');
+  const [step, setStep] = useState(0);
   const [email, setEmail] = useState('');
+  const [name, setName] = useState('');
   const [phone, setPhone] = useState('');
   const [password, setPassword] = useState('');
   const [confirmation, setConfirmation] = useState('');
@@ -43,10 +40,42 @@ export default function RegisterScreen() {
   const destination = safeNext(next);
 
   const goBack = () => {
+    setError(null);
+    if (step > 0) {
+      setStep((prev) => prev - 1);
+      return;
+    }
     if (router.canGoBack()) {
       router.back();
     } else {
-      router.replace('/masuk');
+      router.replace('/onboarding');
+    }
+  };
+
+  const nextStep = () => {
+    setError(null);
+    if (step === 0) {
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) {
+        setError('Masukkan alamat email yang valid.');
+        return;
+      }
+      setStep(1);
+      return;
+    }
+    if (step === 1) {
+      if (name.trim().length < 2) {
+        setError('Nama minimal 2 karakter.');
+        return;
+      }
+      setStep(2);
+      return;
+    }
+    if (step === 2) {
+      if (phone.trim().length > 32) {
+        setError('Nomor telepon maksimal 32 karakter.');
+        return;
+      }
+      setStep(3);
     }
   };
 
@@ -56,22 +85,6 @@ export default function RegisterScreen() {
     }
     setError(null);
 
-    const trimmedName = name.trim();
-    const trimmedEmail = email.trim();
-    const trimmedPhone = phone.trim();
-
-    if (trimmedName.length < 2) {
-      setError('Nama minimal 2 karakter.');
-      return;
-    }
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmedEmail)) {
-      setError('Masukkan alamat email yang valid.');
-      return;
-    }
-    if (trimmedPhone.length > 32) {
-      setError('Nomor telepon maksimal 32 karakter.');
-      return;
-    }
     if (password.length < 8) {
       setError('Kata sandi minimal 8 karakter.');
       return;
@@ -92,16 +105,18 @@ export default function RegisterScreen() {
     setLoading(true);
     try {
       await register({
-        name: trimmedName,
-        email: trimmedEmail,
+        name: name.trim(),
+        email: email.trim(),
         password,
-        phone: trimmedPhone || undefined,
+        phone: phone.trim() || undefined,
       });
     } catch (cause) {
       setError(registerError(cause));
       setLoading(false);
     }
   };
+
+  const progressPct = ((step + 1) / TOTAL_STEPS) * 100;
 
   return (
     <View style={styles.screen}>
@@ -113,99 +128,125 @@ export default function RegisterScreen() {
         <ScrollView
           contentContainerStyle={[
             styles.scrollContent,
-            { paddingTop: insets.top + 16, paddingBottom: insets.bottom + 28 },
+            { paddingTop: insets.top + 12, paddingBottom: insets.bottom + 24 },
           ]}
           keyboardShouldPersistTaps="handled"
           showsVerticalScrollIndicator={false}
         >
-          <View style={styles.container}>
-            <View style={styles.topBar}>
-              <View style={styles.topLeft}>
-                <Pressable
-                  onPress={goBack}
-                  hitSlop={8}
-                  accessibilityRole="button"
-                  accessibilityLabel="Kembali"
-                  style={({ pressed }) => [styles.backButton, pressed && styles.pressed]}
-                >
-                  <Ionicons name="arrow-back" size={18} color={c.ink} />
-                </Pressable>
-                <Image
-                  source={
-                    mode === 'dark'
-                      ? require('../../assets/images/splash-logo-light.png')
-                      : require('../../assets/images/logo-ink.png')
-                  }
-                  style={styles.logo}
-                  contentFit="contain"
-                  accessibilityLabel="Fayrly"
-                />
-              </View>
+          <View style={styles.topBar}>
+            <Pressable
+              onPress={goBack}
+              hitSlop={10}
+              accessibilityRole="button"
+              accessibilityLabel="Kembali"
+              style={({ pressed }) => [styles.backButton, pressed && styles.pressed]}
+            >
+              <Ionicons name="arrow-back" size={20} color={c.ink} />
+            </Pressable>
 
-              <Pressable
-                onPress={() =>
-                  router.push({ pathname: '/masuk', params: destination ? { next: destination } : {} })
-                }
-                hitSlop={8}
-                accessibilityRole="button"
-                style={({ pressed }) => [styles.loginPill, pressed && styles.pressed]}
-              >
-                <Text style={styles.loginPillText}>Masuk</Text>
-              </Pressable>
-            </View>
+            <Image
+              source={
+                mode === 'dark'
+                  ? require('../../assets/images/splash-logo-light.png')
+                  : require('../../assets/images/logo-ink.png')
+              }
+              style={styles.logo}
+              contentFit="contain"
+              accessibilityLabel="Fayrly"
+            />
+          </View>
 
-            <View style={styles.highlightStrip}>
-              {HIGHLIGHTS.map((item) => (
-                <View key={item} style={styles.highlightItem}>
-                  <Ionicons name="checkmark-circle" size={14} color={c.mint700} />
-                  <Text style={styles.highlightText}>{item}</Text>
-                </View>
-              ))}
-            </View>
+          <View style={styles.progressTrack}>
+            <View style={[styles.progressFill, { width: `${progressPct}%` }]} />
+          </View>
 
-            <View style={styles.authCard}>
-              <Text style={styles.title} accessibilityRole="header">
-                Buat akun Fayrly
-              </Text>
-              <Text style={styles.subtitle}>
-                Satu akun untuk menjelajah event, memesan tiket, dan menulis ulasan.
-              </Text>
+          <View style={styles.stepHeader}>
+            <Text style={styles.stepCounter}>
+              Langkah {step + 1} dari {TOTAL_STEPS}
+            </Text>
+            {step === 0 ? (
+              <>
+                <Text style={styles.title}>Apa alamat emailmu?</Text>
+                <Text style={styles.subtitle}>
+                  Kami gunakan untuk mengirim e-ticket QR dan notifikasi pesanan.
+                </Text>
+              </>
+            ) : null}
+            {step === 1 ? (
+              <>
+                <Text style={styles.title}>Siapa nama lengkapmu?</Text>
+                <Text style={styles.subtitle}>
+                  Nama ini akan tampil di tiket dan ulasan event yang kamu tulis.
+                </Text>
+              </>
+            ) : null}
+            {step === 2 ? (
+              <>
+                <Text style={styles.title}>Nomor telepon (opsional)</Text>
+                <Text style={styles.subtitle}>
+                  Memudahkan konfirmasi jika ada pembaruan jadwal event.
+                </Text>
+              </>
+            ) : null}
+            {step === 3 ? (
+              <>
+                <Text style={styles.title}>Buat kata sandi</Text>
+                <Text style={styles.subtitle}>
+                  Minimal 8 karakter dengan kombinasi huruf dan angka.
+                </Text>
+              </>
+            ) : null}
+          </View>
 
-              <View style={styles.form}>
-                <Field
-                  label="Nama lengkap"
-                  value={name}
-                  onChangeText={setName}
-                  placeholder="Nama yang tampil di ulasan"
-                  autoCapitalize="words"
-                  autoComplete="name"
-                  textContentType="name"
-                  maxLength={120}
-                  returnKeyType="next"
-                />
-                <Field
-                  label="Email"
-                  value={email}
-                  onChangeText={setEmail}
-                  placeholder="nama@email.com"
-                  keyboardType="email-address"
-                  autoCapitalize="none"
-                  autoComplete="email"
-                  textContentType="emailAddress"
-                  autoCorrect={false}
-                  returnKeyType="next"
-                />
-                <Field
-                  label="Nomor telepon (opsional)"
-                  value={phone}
-                  onChangeText={setPhone}
-                  placeholder="08xxxxxxxxxx"
-                  keyboardType="phone-pad"
-                  autoComplete="tel"
-                  textContentType="telephoneNumber"
-                  maxLength={32}
-                  returnKeyType="next"
-                />
+          <View style={styles.fieldArea}>
+            {step === 0 ? (
+              <Field
+                label="Email"
+                value={email}
+                onChangeText={setEmail}
+                placeholder="nama@email.com"
+                keyboardType="email-address"
+                autoCapitalize="none"
+                autoComplete="email"
+                textContentType="emailAddress"
+                autoCorrect={false}
+                returnKeyType="next"
+                onSubmitEditing={nextStep}
+              />
+            ) : null}
+
+            {step === 1 ? (
+              <Field
+                label="Nama lengkap"
+                value={name}
+                onChangeText={setName}
+                placeholder="Contoh: Budi Santoso"
+                autoCapitalize="words"
+                autoComplete="name"
+                textContentType="name"
+                maxLength={120}
+                returnKeyType="next"
+                onSubmitEditing={nextStep}
+              />
+            ) : null}
+
+            {step === 2 ? (
+              <Field
+                label="Nomor telepon"
+                value={phone}
+                onChangeText={setPhone}
+                placeholder="08xxxxxxxxxx"
+                keyboardType="phone-pad"
+                autoComplete="tel"
+                textContentType="telephoneNumber"
+                maxLength={32}
+                returnKeyType="next"
+                onSubmitEditing={nextStep}
+              />
+            ) : null}
+
+            {step === 3 ? (
+              <View style={styles.passwordGroup}>
                 <Field
                   label="Kata sandi"
                   value={password}
@@ -231,26 +272,43 @@ export default function RegisterScreen() {
                   returnKeyType="go"
                   onSubmitEditing={submit}
                 />
-
-                <Button label="Daftar" onPress={submit} loading={loading} />
               </View>
+            ) : null}
+          </View>
 
-              <View style={styles.footer}>
-                <Text style={styles.footerText}>Sudah punya akun?</Text>
-                <Pressable
-                  onPress={() =>
-                    router.push({ pathname: '/masuk', params: destination ? { next: destination } : {} })
-                  }
-                  hitSlop={8}
-                  accessibilityRole="link"
-                >
-                  <Text style={styles.footerLink}>Masuk di sini</Text>
-                </Pressable>
-              </View>
+          <View style={styles.bottomActions}>
+            {step < 3 ? (
+              <>
+                <Button label="Lanjut" onPress={nextStep} />
+                {step === 2 ? (
+                  <Pressable
+                    onPress={() => {
+                      setPhone('');
+                      setStep(3);
+                    }}
+                    hitSlop={10}
+                    accessibilityRole="button"
+                    style={styles.skipStep}
+                  >
+                    <Text style={styles.skipStepText}>Lewati langkah ini</Text>
+                  </Pressable>
+                ) : null}
+              </>
+            ) : (
+              <Button label="Selesai & Daftar" onPress={submit} loading={loading} />
+            )}
 
-              <Text style={styles.legal}>
-                Dengan mendaftar, kamu setuju memakai data akun hanya untuk keperluan event di Fayrly.
-              </Text>
+            <View style={styles.footer}>
+              <Text style={styles.footerText}>Sudah punya akun?</Text>
+              <Pressable
+                onPress={() =>
+                  router.push({ pathname: '/masuk', params: destination ? { next: destination } : {} })
+                }
+                hitSlop={8}
+                accessibilityRole="link"
+              >
+                <Text style={styles.footerLink}>Masuk di sini</Text>
+              </Pressable>
             </View>
           </View>
         </ScrollView>
@@ -298,29 +356,18 @@ function buildStyles(c: Colors) {
     },
     scrollContent: {
       flexGrow: 1,
-      paddingHorizontal: 20,
-      justifyContent: 'center',
-    },
-    container: {
-      width: '100%',
-      maxWidth: 440,
-      alignSelf: 'center',
-      gap: 14,
+      paddingHorizontal: 24,
     },
     topBar: {
       flexDirection: 'row',
       alignItems: 'center',
       justifyContent: 'space-between',
-    },
-    topLeft: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      gap: 10,
+      minHeight: 44,
     },
     backButton: {
-      width: 36,
-      height: 36,
-      borderRadius: 18,
+      width: 40,
+      height: 40,
+      borderRadius: 20,
       borderWidth: 1,
       borderColor: c.line,
       backgroundColor: c.paper,
@@ -328,94 +375,79 @@ function buildStyles(c: Colors) {
       justifyContent: 'center',
     },
     logo: {
-      width: 84,
-      height: 26,
+      width: 76,
+      height: 24,
     },
-    loginPill: {
-      height: 36,
-      paddingHorizontal: 14,
-      borderRadius: radius.pill,
-      borderWidth: 1,
-      borderColor: c.line,
-      backgroundColor: c.paper,
-      alignItems: 'center',
-      justifyContent: 'center',
+    progressTrack: {
+      height: 4,
+      borderRadius: 2,
+      backgroundColor: c.line,
+      marginTop: 18,
+      overflow: 'hidden',
     },
-    loginPillText: {
+    progressFill: {
+      height: '100%',
+      borderRadius: 2,
+      backgroundColor: c.mint700,
+    },
+    stepHeader: {
+      marginTop: 28,
+      gap: 6,
+    },
+    stepCounter: {
       fontFamily: f.semibold,
-      fontSize: 13,
-      color: c.ink,
-    },
-    highlightStrip: {
-      flexDirection: 'row',
-      flexWrap: 'wrap',
-      gap: 8,
-      backgroundColor: c.paper,
-      borderRadius: radius.md,
-      borderWidth: 1,
-      borderColor: c.line,
-      paddingHorizontal: 14,
-      paddingVertical: 10,
-    },
-    highlightItem: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      gap: 5,
-    },
-    highlightText: {
-      fontFamily: f.medium,
       fontSize: 12,
-      color: c.ink,
-    },
-    authCard: {
-      backgroundColor: c.paper,
-      borderRadius: radius.lg,
-      borderWidth: 1,
-      borderColor: c.line,
-      padding: 20,
+      color: c.mint700,
     },
     title: {
       fontFamily: f.bold,
-      fontSize: 24,
-      lineHeight: 30,
-      letterSpacing: -0.5,
+      fontSize: 28,
+      lineHeight: 34,
+      letterSpacing: -0.6,
       color: c.ink,
     },
     subtitle: {
       fontFamily: f.regular,
-      fontSize: 13,
-      lineHeight: 19,
+      fontSize: 14,
+      lineHeight: 21,
       color: c.muted,
-      marginTop: 4,
     },
-    form: {
-      marginTop: 18,
+    fieldArea: {
+      marginTop: 28,
+    },
+    passwordGroup: {
+      gap: 16,
+    },
+    bottomActions: {
+      marginTop: 'auto',
+      paddingTop: 28,
       gap: 14,
+    },
+    skipStep: {
+      alignSelf: 'center',
+      paddingVertical: 6,
+    },
+    skipStepText: {
+      fontFamily: f.medium,
+      fontSize: 13,
+      color: c.muted,
     },
     footer: {
       flexDirection: 'row',
       justifyContent: 'center',
       alignItems: 'center',
       gap: 5,
-      marginTop: 16,
+      marginTop: 4,
     },
     footerText: {
       fontFamily: f.regular,
-      fontSize: 12,
+      fontSize: 13,
       color: c.muted,
     },
     footerLink: {
       fontFamily: f.semibold,
-      fontSize: 12,
+      fontSize: 13,
       color: c.mint700,
-    },
-    legal: {
-      fontFamily: f.regular,
-      fontSize: 10,
-      lineHeight: 16,
-      color: c.soft,
-      textAlign: 'center',
-      marginTop: 10,
     },
     pressed: {
       opacity: 0.78,
