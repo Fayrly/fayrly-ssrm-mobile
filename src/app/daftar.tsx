@@ -2,8 +2,10 @@ import { Ionicons } from '@expo/vector-icons';
 import { Image } from 'expo-image';
 import { router, useLocalSearchParams } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
+  Animated,
+  Easing,
   KeyboardAvoidingView,
   Platform,
   Pressable,
@@ -29,6 +31,9 @@ export default function RegisterScreen() {
   const insets = useSafeAreaInsets();
 
   const [step, setStep] = useState(0);
+  const prevStep = useRef(0);
+  const [stepOpacity] = useState(() => new Animated.Value(1));
+  const [stepTranslateX] = useState(() => new Animated.Value(0));
   const [email, setEmail] = useState('');
   const [name, setName] = useState('');
   const [phone, setPhone] = useState('');
@@ -38,6 +43,30 @@ export default function RegisterScreen() {
   const [loading, setLoading] = useState(false);
 
   const destination = safeNext(next);
+
+  useEffect(() => {
+    const direction = step >= prevStep.current ? 1 : -1;
+    prevStep.current = step;
+    stepOpacity.setValue(0);
+    stepTranslateX.setValue(direction * 24);
+    const useNativeDriver = Platform.OS !== 'web';
+    const animation = Animated.parallel([
+      Animated.timing(stepOpacity, {
+        toValue: 1,
+        duration: 240,
+        easing: Easing.out(Easing.cubic),
+        useNativeDriver,
+      }),
+      Animated.timing(stepTranslateX, {
+        toValue: 0,
+        duration: 240,
+        easing: Easing.out(Easing.cubic),
+        useNativeDriver,
+      }),
+    ]);
+    animation.start();
+    return () => animation.stop();
+  }, [step, stepOpacity, stepTranslateX]);
 
   const goBack = () => {
     setError(null);
@@ -160,7 +189,13 @@ export default function RegisterScreen() {
             <View style={[styles.progressFill, { width: `${progressPct}%` }]} />
           </View>
 
-          <View style={styles.stepHeader}>
+          <Animated.View
+            style={{
+              opacity: stepOpacity,
+              transform: [{ translateX: stepTranslateX }],
+            }}
+          >
+            <View style={styles.stepHeader}>
             <Text style={styles.stepCounter}>
               Langkah {step + 1} dari {TOTAL_STEPS}
             </Text>
@@ -275,6 +310,7 @@ export default function RegisterScreen() {
               </View>
             ) : null}
           </View>
+          </Animated.View>
 
           <View style={styles.bottomActions}>
             {step < 3 ? (
