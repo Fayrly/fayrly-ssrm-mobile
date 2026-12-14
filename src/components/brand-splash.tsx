@@ -9,8 +9,7 @@ export const SPLASH_LOGO_HEIGHT = 72;
 
 export function BrandSplash() {
   const [logoOpacity] = useState(() => new Animated.Value(0));
-  const [logoScale] = useState(() => new Animated.Value(0.88));
-  const [logoLift] = useState(() => new Animated.Value(12));
+  const [logoScale] = useState(() => new Animated.Value(0.85));
   const [taglineOpacity] = useState(() => new Animated.Value(0));
 
   useEffect(() => {
@@ -19,34 +18,42 @@ export function BrandSplash() {
       Animated.parallel([
         Animated.timing(logoOpacity, {
           toValue: 1,
-          duration: 420,
+          duration: 320,
           easing: Easing.out(Easing.cubic),
           useNativeDriver,
         }),
         Animated.timing(logoScale, {
           toValue: 1,
-          duration: 480,
-          easing: Easing.out(Easing.back(1.25)),
-          useNativeDriver,
-        }),
-        Animated.timing(logoLift, {
-          toValue: 0,
-          duration: 420,
+          duration: 380,
           easing: Easing.out(Easing.cubic),
           useNativeDriver,
         }),
       ]),
       Animated.timing(taglineOpacity, {
         toValue: 1,
-        duration: 280,
+        duration: 220,
         easing: Easing.out(Easing.quad),
         useNativeDriver,
       }),
+      Animated.delay(240),
+      Animated.parallel([
+        Animated.timing(taglineOpacity, {
+          toValue: 0,
+          duration: 140,
+          useNativeDriver,
+        }),
+        Animated.timing(logoScale, {
+          toValue: 18,
+          duration: 420,
+          easing: Easing.in(Easing.cubic),
+          useNativeDriver,
+        }),
+      ]),
     ]);
 
     animation.start();
     return () => animation.stop();
-  }, [logoOpacity, logoScale, logoLift, taglineOpacity]);
+  }, [logoOpacity, logoScale, taglineOpacity]);
 
   return (
     <View style={styles.screen}>
@@ -54,7 +61,7 @@ export function BrandSplash() {
       <Animated.View
         style={{
           opacity: logoOpacity,
-          transform: [{ translateY: logoLift }, { scale: logoScale }],
+          transform: [{ scale: logoScale }],
         }}
       >
         <Image
